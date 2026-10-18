@@ -950,7 +950,7 @@ pip install -r requirements-dev.txt
 pytest tests/ -v
 ```
 
-95 Tests, laufen automatisch bei jedem Push/PR über GitHub Actions.
+98 Tests, laufen automatisch bei jedem Push/PR über GitHub Actions.
 
 ## 3. Kostenlos online stellen (Streamlit Community Cloud)
 
