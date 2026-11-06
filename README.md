@@ -285,7 +285,7 @@ klassisch schwer für First-Fit) und Beam-Breiten bis 1.000 änderten daran nich
 (Ersparnis plateaut bei ~0,5 % ab Breite 16, `test_beam_advantage_over_port_aware_stays_small_across_problem_sizes`).
 
 **Die eigentliche Erklärung:** First-Fit-Decreasing ist für 1D-Bin-Packing ein
-bekanntermaßen bereits nahezu optimales Verfahren (worst-case innerhalb 11/9 · OPT + 1,
+bekanntermaßen bereits nahezu optimales Verfahren (worst-case innerhalb 11/9 · OPT + 6/9,
 in der Praxis meist noch deutlich näher am Optimum). Beide Beam-Varianten variieren nur
 die *Reihenfolge*, in der Packstücke FFD zugeführt werden - aber wenn FFD selbst schon
 kaum noch Verbesserungsspielraum hat, bringt das Ausprobieren mehrerer Reihenfolgen

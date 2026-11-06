@@ -45,6 +45,17 @@ werden direkt verglichen.
 """
 )
 
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/seefracht-konsolidierung-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Viele kleine Pakete sollen in Containern über das Meer, jedes mit einer eigenen Zielregion. Ein Container fasst nur begrenzt viel, kostet pro Überfahrt einen festen Preis und geht in einem von mehreren Häfen an Land. Von dort fährt ein Lkw jedes Paket weiter, und das kostet mehr für große Pakete und lange Wege. Gesucht ist ein Plan, der festlegt, welche Pakete sich einen Container teilen und über welchen Hafen jeder Container fährt, sodass See- und Straßenkosten zusammen möglichst klein sind. Die Demo vergleicht drei Wege: blind gepackt, nach Hafen sortiert und eine Suche, die diese Pläne durch kleine Änderungen verbessert. So sehen Sie, wann das Sortieren sich lohnt und wann nicht.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/seefracht-konsolidierung-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
+
 st.caption("🎯 Schnellstart – ein Beispielszenario laden:")
 preset_col1, preset_col2, preset_col3 = st.columns(3)
 with preset_col1:
@@ -375,6 +386,29 @@ Grundprinzip aus gekoppelter Gruppierung und Bewertung bleibt aber dasselbe.
     )
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/seefracht-konsolidierung-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben sind Pakete mit Größe und Zielregion, mehrere Häfen mit einer Seefracht je Container, Straßenkosten je Größeneinheit zwischen Region und Hafen und die Kapazität eines Containers. Gesucht ist eine Aufteilung der Pakete auf Container und ein Hafen je Container, sodass die Gesamtkosten aus Seefracht und Straßenkosten möglichst klein sind.
+
+| Symbol | Bedeutung |
+|---|---|
+| $I$, $w_i$, $g_i$ | Menge der Packstücke, Größe des Packstücks $i$ und seine Zielregion |
+| $K$, $m$ | Menge der Häfen und ihre Anzahl |
+| $Q$ | Kapazität eines Containers |
+| $c^{road}_{r,k}$ | Straßenkosten je Größeneinheit von Region $r$ über Hafen $k$ |
+| $c^{sea}_k$ | Seefracht je genutztem Container über Hafen $k$ |
+| $C_c$, $t$ | Inhalt des Containers $c$ und Anzahl der genutzten Container |
+| $\delta(c)$ | Hafen, über den Container $c$ verschifft wird |
+| $x_{ic}$, $y_c$, $z_{ck}$ | gleich $1$, wenn Packstück $i$ in Container $c$ liegt, Container $c$ benutzt wird bzw. Container $c$ über Hafen $k$ fährt, sonst $0$ |
+| $k^*(C)$ | günstigster Hafen für einen Container mit Inhalt $C$ |
+| $k_{\mathrm{pref}}(r)$ | Hafen mit den niedrigsten Straßenkosten für Region $r$ |
+| $\Delta_{road}$, $\Delta_{sea}$ | Ersparnis an Straßenkosten durch die Gruppierung bzw. Mehraufwand an Seefracht durch die zusätzlichen Container |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/seefracht-konsolidierung-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Gegeben:**
