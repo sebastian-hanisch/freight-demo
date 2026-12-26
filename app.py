@@ -74,7 +74,7 @@ with preset_col3:
     st.button(
         "🗺️ Starke regionale Streuung", width="stretch",
         on_click=apply_preset, args=(80, 8, 5, 100.0, 800.0, 0.3, 1),
-        help="Viele Regionen und Häfen bei vielen Packstücken - der Vorteil hafen-bewusster Gruppierung fällt hier deutlich stärker aus als im Normalfall (+26% statt der üblichen ~10%).",
+        help="Viele Regionen und Häfen bei vielen Packstücken - der Vorteil hafen-bewusster Gruppierung fällt hier deutlich stärker aus als im Normalfall (26% günstiger als blind gepackt statt der üblichen ~10%).",
     )
 
 st.caption("🔗 Die Adresszeile oben spiegelt Ihre aktuelle Konfiguration wider – einfach kopieren, um ein Szenario zu teilen.")
@@ -92,7 +92,7 @@ with st.sidebar:
     st.markdown("**Kostenverhältnis (der entscheidende Hebel)**")
     sea_freight = st.slider(
         "Seefracht je Container (€)", *bounds("sea_freight_slider"), step=50.0, key="sea_freight_slider",
-        help="Je höher relativ zu den Straßenkosten, desto eher lohnt sich weniger, dafür voller gepackte Container statt hafen-bewusster Gruppierung. Bei ca. 1.200-2.000 € kippt es in den Testszenarien.",
+        help="Je höher relativ zu den Straßenkosten, desto eher lohnt sich weniger, dafür voller gepackte Container statt hafen-bewusster Gruppierung. In Testszenarien mit 30 Packstücken, 5 Regionen und 3 Häfen war hafen-bewusst bei 800 € in 10 von 10, bei 1.200 € in 6 von 10 und bei 1.600 € in 3 von 10 Fällen günstiger als blind.",
     )
     sea_spread = st.slider(
         "Preisunterschied zwischen Häfen", *bounds("sea_spread_slider"), step=0.05, key="sea_spread_slider",
@@ -457,7 +457,7 @@ Containern ($c = 1, \dots, n$ - im schlechtesten Fall ein Packstück je Containe
     st.markdown(
         r"""
 Die $z_{ck}\, x_{ic}$-Terme im Ziel machen das Problem in dieser Form quadratisch - linear
-lässt sich das mit der Standard-McCormick-Substitution $u_{cki} = z_{ck}\, x_{ic} \in \{0,1\}$
+lässt sich das mit der üblichen Linearisierung $u_{cki} = z_{ck}\, x_{ic} \in \{0,1\}$
 schreiben (für ein Produkt zweier Binärvariablen exakt, kein Big-M nötig):
 """
     )
@@ -477,23 +477,22 @@ unabhängig davon fix, in welchem Container es landet - die Straßenkosten-Summe
 Packstücke ist dann eine Konstante, unabhängig von der Partition. Die Zielfunktion
 reduziert sich exakt auf $c^{sea}_1 \cdot t$ (Seefracht mal Anzahl genutzter Container) -
 also auf das Minimieren der Container-Anzahl bei gegebener Kapazität $Q$: das klassische
-**1D-Bin-Packing-Problem**, seit Garey & Johnson (1979) als NP-schwer bekannt. Da $m=1$
+**1D-Bin-Packing-Problem**, das im starken Sinn NP-schwer ist (Martello und Toth 1990, Abschnitt 1.3). Da $m=1$
 ein Spezialfall unseres Problems ist, ist auch die allgemeine Version (Bin-Packing UND
 Hafenwahl gemeinsam) für $m \geq 1$ NP-schwer - eine Reduktion, kein bloßes Analogieargument.
 
 **First-Fit-Decreasing (`_ffd_pack`):** Packstücke absteigend nach $w_i$ sortiert, jedes in
 den ersten Container mit ausreichender Restkapazität gelegt, sonst einen neuen eröffnet.
-Für reines 1D-Bin-Packing (ohne Hafenwahl) gilt die von Dósa (2007) als scharf bewiesene
-Garantie
+Für reines 1D-Bin-Packing (ohne Hafenwahl) gilt die scharfe Garantie von Dósa (2007,
+zitiert nach Dósa und Sgall, STACS 2013)
 """
     )
     st.latex(r"\mathrm{FFD}(I) \;\leq\; \tfrac{11}{9}\,\mathrm{OPT}(I) + \tfrac{6}{9}")
     st.markdown(
         r"""
-(oft locker als "$\tfrac{11}{9}\cdot\mathrm{OPT}+1$" zitiert, so auch im README) - ein
-starker Ausgangspunkt, der erklärt, warum die Gruppierungs-Entscheidung (siehe unten) den
-Kipppunkt-Effekt dominiert, nicht die Packreihenfolge selbst (siehe README,
-Skalierungsanalyse).
+Die Garantie gilt für die Zahl der Container, nicht für die Kosten. Dass in den Messungen die
+Gruppierung (siehe unten) viel mehr ausmacht als die Packreihenfolge, steht in der README,
+Skalierungsanalyse.
 
 **Hafenwahl bei festem Container-Inhalt** (`_best_port_for_container`): für einen
 gegebenen Container $C$ der günstigste Hafen
@@ -523,12 +522,13 @@ nur mit vorheriger Aufteilung nach Hafen-Präferenz.
 
 **Der Kipppunkt (README) formal:** Sei $\Delta_{road}$ die durch die Gruppierung erzielte
 Straßenkosten-Ersparnis (Straßenkosten der blinden minus Straßenkosten der hafen-bewussten
-Lösung) - meist positiv, aber nicht immer: in einer Stichprobe von 1.200 Zufallsinstanzen war
-sie in 14 Fällen negativ. Sei $\Delta_{sea}$ der Seefracht-Mehraufwand der hafen-bewussten
+Lösung) - meist positiv, aber nicht immer: Mit den Standardwerten (40 Packstücke, 6 Regionen,
+3 Häfen) war sie bei den Zufalls-Seeds 1 bis 1.200 in 3 Fällen negativ. Sei $\Delta_{sea}$ der Seefracht-Mehraufwand der hafen-bewussten
 Gruppierung, also die Differenz der Seefracht-Gesamtsummen beider Lösungen. Er hängt von der
-Zahl der zusätzlichen Container ab (empirisch belegt: hafen-bewusst braucht nie weniger
-Container als blind, siehe README) UND von der tatsächlichen Hafenwahl ALLER Container, da
-einzelne Häfen bis zu 60 % streuen können - es gibt keine eindeutige Zuordnung "zusätzlicher"
+Zahl der zusätzlichen Container ab (hafen-bewusst braucht selten weniger Container als
+blind: mit den Standardwerten bei den Zufalls-Seeds 1 bis 20.000 in 6 Fällen) UND von der
+tatsächlichen Hafenwahl ALLER Container, da die Seefracht je Hafen um bis zu ±30 %
+(Standard-Preisunterschied, Regler bis ±80 %) vom Grundpreis abweicht - es gibt keine eindeutige Zuordnung "zusätzlicher"
 Container, deshalb zählt die Differenz der Gesamtsummen (nicht "Anzahl mal Durchschnittswert").
 Per Kostenbuchhaltung (Gesamtkosten = Straßen- plus Seefracht) gilt exakt:
 Hafen-bewusste Gruppierung ist günstiger genau dann, wenn
@@ -584,18 +584,17 @@ nicht mehr verbessert.
     st.markdown(
         r"""
 Ein Minimum über eine Menge unabhängig berechneter Kandidaten kann durch einen weiteren
-Kandidaten nur gleich bleiben oder besser werden, nie schlechter - exakt die
-Monotonie-Begründung, warum die README-Ablationsstudie zwei frühere zusätzliche
-Startpunkte (gesamtkosten-bewusste Gruppierung, monobeam) gefahrlos wieder entfernen
-konnte, sobald ihr Beitrag empirisch vernachlässigbar war (2 bzw. 0 von 40 betroffenen
-Testfällen).
+Kandidaten nur gleich bleiben oder besser werden, nie schlechter. Ein entfernter Kandidat
+kann es dagegen verschlechtern: Dass zwei frühere Startpunkte (gesamtkosten-bewusste
+Gruppierung, monobeam) wieder entfernt wurden, stützt sich deshalb auf Messungen an
+Stichproben (siehe README), nicht auf einen Beweis.
 
 **Alternierende Neu-Gruppierung** (`_alternating_regroup`): abwechselnd (a) jedem Packstück
 das Hafen-Label seines AKTUELLEN Containers zuweisen, (b) danach alle Packstücke mit
 gleichem Label neu gruppieren und komplett neu per FFD packen - eine Koordinaten-Abstiegs-
 Iteration zwischen Hafen-Label und Packung, akzeptiert nur bei echter Verbesserung
 ($\mathrm{score}$ sinkt um mehr als $\varepsilon$), sonst Abbruch (höchstens 5 Zyklen).
-Kein globales Optimum garantiert (wie bei k-Means-artigen Alternierungen generell), aber per
+Kein globales Optimum garantiert, aber per
 Konstruktion nie schlechter als der eigene Startzustand.
 
 **Large Neighborhood Search** (`_large_neighborhood_search`), abschließende Politur auf dem
@@ -615,13 +614,9 @@ Nach jeder Reparatur poliert dieselbe Verbesserungssuche wie oben (kleiner Beam)
 Ergebnis. 5 Iterationen, dabei wird stets vom zuletzt polierten (nicht notwendig besten)
 Zustand aus weitergemacht, während separat das je beste je gesehene Ergebnis als Inkumbent
 gehalten wird (`if polished_cost < best_cost`) - dadurch kann der Gesamt-Pipeline-Output nie
-schlechter sein als das Ensemble-Ergebnis vor der LNS-Politur. Da der Zerstören-Schritt
-zufällig ist und NICHT von `beam_width` abhängt, bricht dieser letzte Schritt allerdings die
-für `_ensemble_best_result` allein bewiesene Monotonie-Garantie in der Beam-Breite für die
-GESAMTE Pipeline (0 von 20 Testfällen verletzt für den Ensemble-Kern allein, siehe
-Docstring von `_ensemble_best_result`) - ein bewusster, dokumentierter Kompromiss:
-Qualitäts-Zugewinn gegen eine formale Garantie, die für die Nutzer-Erfahrung selbst
-weniger relevant ist als die tatsächlichen Kosten.
+schlechter sein als das Ensemble-Ergebnis vor der LNS-Politur. Eine Garantie, dass eine
+größere Beam-Breite nie schadet, gibt es dagegen weder für die Verbesserungssuche noch für
+die gesamte Pipeline (Gegenbeispiel in der README); die App rechnet fest mit Breite 1.
 
 **Ausgeglichenere Container** (`balance_containers`) löst ein ZWEITES Optimierungsproblem
 auf derselben Struktur: bei gegebener kostenoptimaler Lösung mit Kosten $B^*$ wird die

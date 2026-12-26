@@ -39,6 +39,10 @@ Ausgangslösung (_total_cost_aware_port_preference) wurde ebenfalls
 untersucht, aber nach einer Ablationsstudie wieder entfernt, da ihr
 Beitrag nach Einführung der LNS-Politur nur noch marginal war (siehe
 _ensemble_best_result und README). Vollständige Herleitung im README.
+
+Die in den Docstrings dieser Datei genannten Fallzahlen (etwa "28 von 40 Testfällen")
+stammen aus der Entwicklung; die Parameter dieser Stichproben sind nicht festgehalten.
+Die nachrechenbare Messung zum heutigen Stand steht im README ("Nachmessung").
 """
 
 import heapq
@@ -106,17 +110,13 @@ def _total_cost_aware_port_preference(item_sizes, item_regions, capacity, road_c
     """Wie die Hafen-Präferenz-Gruppierung von port_aware_construction &
     Co., aber berücksichtigt bei der VORAB-Gruppierung (vor dem Packen)
     zusätzlich die Seefrachtkosten - nicht nur die Straßenkosten der
-    Region. Ergänzt nach Literaturrecherche zum zugrundeliegenden Problem
-    (Jost et al. 2022, DB Schenker/TU Dortmund, siehe README): deren
-    zentraler Befund ist, dass eine GETRENNTE Entscheidung (erst nach
-    einem Kostenanteil gruppieren/routen, andere Kostenanteile erst
-    danach berücksichtigen) systematisch schlechter abschneidet als eine
-    INTEGRIERTE Entscheidung, die beide Kostenanteile von Anfang an
-    gemeinsam betrachtet.
+    Region. Die Idee kam beim Lesen von Jost et al. (2022, TU Dortmund und
+    Schenker AG, siehe README) auf, die ein integriertes Modell einer
+    vereinfachten, aufgeteilten Lösung gegenüberstellen.
 
     `best_port_per_region = np.argmin(road_cost, axis=1)` (verwendet von
     port_aware_construction, beam_search_construction und
-    monobeam_construction) hat genau diese Schwäche: die Gruppierung
+    monobeam_construction) hat eine Schwäche: die Gruppierung
     entscheidet allein nach Straßenkosten, obwohl die Seefrachtkosten
     zwischen Häfen beim Standardwert (siehe
     DEFAULT_SEA_FREIGHT_SPREAD) um bis zu 60 % der Basis streuen können - eine Region könnte den STRASSENKOSTEN-
@@ -589,8 +589,7 @@ def _cheapest_insertion_repair(free_items, remaining_containers, item_sizes, ite
     _large_neighborhood_search): fügt freigesetzte Packstücke (größte
     zuerst) jeweils in den Container ein, der die geringsten Zusatzkosten
     verursacht - oder startet einen neuen Container, falls nirgends genug
-    Platz ist. Cheapest-Insertion, das in der LNS-Literatur (siehe
-    README) etablierte Standard-Repair-Muster."""
+    Platz ist (Cheapest-Insertion)."""
     containers = [list(c) for c in remaining_containers]
     order = sorted(free_items, key=lambda i: -item_sizes[i])
     for idx in order:
@@ -623,12 +622,9 @@ def _large_neighborhood_search(base_containers, item_sizes, item_regions, capaci
     Behält das beste je gefundene Ergebnis.
 
     Auf Nutzerfrage nach weiteren vielversprechenden Literatur-Ansätzen
-    ergänzt (siehe README): LNS ist in der Bin-Packing-/Container-Loading-
-    Literatur ein etabliertes, wirkungsvolles Verfahren (mehrere Papers
-    beschreiben fast exakt dieselbe Struktur - "destroy the solution by
-    unpacking some of the bins... repair the solution by a greedy
-    method... followed by a local search procedure" mit Verschieben und
-    Tauschen, siehe README). Strukturell anders als unsere bisherigen
+    ergänzt (siehe README): LNS zerstört und repariert eine Lösung
+    abwechselnd (Pisinger/Ropke, Handbook of Metaheuristics 2010, dort als
+    Verfahren von Shaw beschrieben). Strukturell anders als unsere bisherigen
     Suchzüge: die verändern immer nur EIN oder ZWEI Packstücke auf einmal
     (Verschieben, Abspalten, Tauschen), LNS zerstört dagegen mehrere
     KOMPLETTE Container gleichzeitig - kann so Konfigurationen erreichen,
@@ -672,12 +668,10 @@ def _large_neighborhood_search(base_containers, item_sizes, item_regions, capaci
 
 def _ensemble_best_result(item_sizes, item_regions, capacity, road_cost, sea_freight, beam_width=1, max_rounds=None):
     """Ensemble-Kern von flexible_beam_search_construction, ausgelagert
-    für separate Testbarkeit (siehe README, neunter Fund): dieser Teil
-    bleibt weiterhin beweisbar monoton in beam_width (0 von 20 Testfällen
-    verletzt) - nur die anschließende LNS-Politur (siehe
-    _large_neighborhood_search, mit festem internem Zufalls-Seed) bricht
-    die Garantie für die GESAMTE Pipeline. Gibt (beste_container,
-    bester_score) zurück."""
+    für separate Testbarkeit (siehe README). Monoton in beam_width ist
+    auch dieser Teil NICHT beweisbar (in 20 Testfällen trat keine
+    Verletzung auf, ein Gegenbeispiel steht im README). Gibt
+    (beste_container, bester_score) zurück."""
     n = len(item_sizes)
     if max_rounds is None:
         max_rounds = 3
@@ -792,9 +786,7 @@ def flexible_beam_search_construction(item_sizes, item_regions, capacity, road_c
     2. VIERTE Ausgangslösung: gesamtkosten-bewusste Gruppierung
        (_total_cost_aware_port_preference, siehe dort) - bezieht
        Seefrachtkosten bereits in die Vorab-Gruppierung ein, nicht nur
-       Straßenkosten wie die anderen drei Ausgangslösungen. Direkte
-       Anwendung von Jost et al.s Kernbefund (integrierte schlägt
-       getrennte Entscheidung) auf die eigene Gruppierungslogik. ~1.600
+       Straßenkosten wie die anderen drei Ausgangslösungen. ~1.600
        Kosteneinheiten zusätzliche Ersparnis in 5 von 40 Testfällen, auch
        nachdem der Tausch-Zug bereits angewendet wurde.
     3. FÜNFTE Ausgangslösung: alternierende Neu-Gruppierung
@@ -846,13 +838,9 @@ def flexible_beam_search_construction(item_sizes, item_regions, capacity, road_c
 
     EIN NEUNTER FUND, auf Nutzeranfrage nach weiteren Literatur-Ansätzen
     untersucht: Large Neighborhood Search (LNS) als finaler Politur-
-    Schritt ergänzt (siehe _large_neighborhood_search) - bricht dabei die
-    zuvor bewiesene Monotonie in der Beam-Breite (siehe README für die
-    vollständige Herleitung und die Parallele zu GAs Monotonie-
-    Untersuchung). Der ENSEMBLE-Teil VOR LNS (siehe _ensemble_best_result)
-    bleibt weiterhin beweisbar monoton - nur die LNS-Politur danach (mit
-    festem internem Zufalls-Seed, unabhängig von beam_width) verletzt die
-    Garantie in ~10 % der Testfälle, jeweils um <0,5 % Kostendifferenz.
+    Schritt ergänzt (siehe _large_neighborhood_search). Eine Garantie für
+    Monotonie in der Beam-Breite gibt es weder für den Ensemble-Teil noch
+    für die gesamte Pipeline (Messung und Gegenbeispiel im README).
 
     EIN ZEHNTER FUND, auf Nutzerbeobachtung ("die Beam-Breite scheint
     nichts zu bringen") untersucht: bestätigt, kein Zufall. Selbst bei nur

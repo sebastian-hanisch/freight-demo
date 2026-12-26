@@ -1120,11 +1120,9 @@ def test_flexible_beam_worst_case_with_triple_start_completes_within_budget():
 
 
 def test_ensemble_best_result_is_monotone_in_beam_width():
-    """Die zuvor bewiesene Monotonie-Garantie ("größere Beam-Breite kann
-    das Ergebnis nachweislich nie verschlechtern") gilt weiterhin für den
-    ENSEMBLE-Teil (siehe _ensemble_best_result) - nur die anschließende
-    LNS-Politur (siehe test_flexible_beam_full_pipeline_mostly_monotone_in_beam_width
-    und README, neunter Fund) verletzt sie für die GESAMTE Pipeline."""
+    """Regressionstest auf 20 festen Instanzen: hier verschlechtert eine
+    größere Beam-Breite den ENSEMBLE-Teil (_ensemble_best_result) nicht.
+    Eine Garantie ist das nicht (Gegenbeispiel Seed 218 im README)."""
     for seed in range(1, 21):
         pc, rc, road_cost, sea_freight, item_sizes, item_regions = generate_freight_scenario(30, 5, 3, seed=seed)
         costs = []
@@ -1140,11 +1138,10 @@ def test_flexible_beam_full_pipeline_mostly_monotone_in_beam_width():
     dieselbe Art Frage bei GAs Monotonie-Untersuchung): seit LNS als
     finale Politur ergänzt wurde (mit festem internem Zufalls-Seed,
     unabhängig von beam_width), ist die GESAMTE Pipeline nicht mehr
-    strikt monoton in beam_width - der Ensemble-Teil VOR LNS bleibt es
-    (siehe test_ensemble_best_result_is_monotone_in_beam_width), aber LNS
-    kann von einem durch breiteren Beam gefundenen (Ensemble-seitig
-    besseren) Startpunkt aus zufällig zu einem SCHLECHTEREN Endergebnis
-    kommen als von einem schmaleren.
+    strikt monoton in beam_width (auch der Ensemble-Teil davor ist nicht
+    beweisbar monoton, siehe README): LNS kann von einem durch breiteren
+    Beam gefundenen (Ensemble-seitig besseren) Startpunkt aus zufällig zu
+    einem SCHLECHTEREN Endergebnis kommen als von einem schmaleren.
 
     Kein erzwungener Fix versucht (analog zur GA-Entscheidung: ein
     Korrekturversuch, der nur in der getesteten Stichprobe funktioniert

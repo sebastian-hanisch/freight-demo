@@ -46,7 +46,8 @@ für einen Container ergibt sich erst aus seinem tatsächlichen Inhalt.
     Hafen-Wechseln einzelner Packstücke -
     die starre Gruppierung ist nicht immer optimal (siehe eigener Abschnitt unten,
     auf ausdrücklichen Wunsch ergänzt, inkl. handgerechnetem Beweis). Der Ensemble-Kern
-    ist **monoton** im Parameter `beam_width`; der UI-Regler "Beam-Breite" wurde später
+    ist im Parameter `beam_width` **nicht beweisbar monoton** (Gegenbeispiel unter "Ein
+    ehrlich dokumentierter Kompromiss"); der UI-Regler "Beam-Breite" wurde später
     entfernt (siehe "Zehnter Fund").
 - **Primäransicht "Ihre kostenoptimierte Konsolidierung"** von Anfang an (Lehre aus
   der Tourenplanung-Demo direkt übernommen): zeigt die tatsächlich günstigere Methode,
@@ -96,6 +97,32 @@ fest als "die bessere" angenommen, das wäre bei hoher Seefracht schlicht falsch
 **Praktische Konsequenz für die Demo:** Der Regler "Seefracht je Container" macht
 diesen Kipppunkt direkt erfahrbar - alle Methoden werden bei jeder Einstellung neu
 gerechnet, sichtbar in Primäransicht und Vergleichstabelle.
+
+## Nachmessung des heutigen Stands (40 Fälle mit festen Parametern)
+
+Die Abschnitte nach diesem sind ein Entwicklungsprotokoll: Ihre Laufzeiten und die dort
+erwähnten Vergleiche über 14, 25 oder 40 Testfälle stammen aus der jeweiligen
+Entwicklungsstufe, und für mehrere dieser Stichproben sind die Parameter nicht
+festgehalten. Nachrechenbar ist die folgende Messung am heutigen Code: 5 Regionen,
+3 Häfen, Kapazität 100, Preisunterschied 0,3, Packstücke 30 und 60, Seefracht 800, 2.000,
+3.000 und 4.000 €, Zufalls-Seed 1 bis 5 (2 × 4 × 5 = 40 Fälle). Verglichen wird das
+vollständige Verfahren "Beam Search" mit einer Variante, der ein Baustein fehlt:
+
+| Weggelassen | teurer in | billiger in | Summe der Kosten über 40 Fälle |
+|---|---|---|---|
+| Start "Blind gepackt" | 0 von 40 | 9 von 40 | −1.469 € |
+| Start "alternierend neu gruppiert" | 23 von 40 | 3 von 40 | +22.488 € |
+| LNS-Politur | 20 von 40 | 0 von 40 | +12.264 € |
+| Tausch-Zug | 17 von 40 | 3 von 40 | +7.212 € |
+
+Die Summe aller 40 Gesamtkosten des vollständigen Verfahrens ist 1.260.945 €. Der Start
+"Blind gepackt" bringt in diesen Fällen also keinen Gewinn (ohne ihn läuft die LNS-Politur
+von einem anderen Zustand aus und endet in 9 Fällen billiger). Er bleibt trotzdem, weil
+erst er garantiert, dass Beam Search nie teurer ist als "Blind gepackt".
+
+Ausgeglichenere Container (dieselben 40 Fälle): In 39 Fällen sinkt die Varianz der
+Füllgrade um mehr als 30 %, der Kostenaufschlag beträgt im Mittel 3,5 % und höchstens
+5,0 % (die eingestellte Toleranz).
 
 ## Beam Search: monoton in der Beam-Breite (auf Wunsch ergänzt)
 
@@ -238,11 +265,11 @@ nachvollziehbarer Kompromiss.
 
 ### Ein dritter Fund: die erste Vergleichszahl war unfair
 
-Der erste Kostenvergleich (12 von 20 Fällen für das Ensemble, 8 für monobeam) verglich
+Der erste Kostenvergleich verglich
 nicht wirklich die beiden Suchmechanismen - `monobeam_construction` gruppierte
 Packstücke ursprünglich **nicht** nach Hafen-Präferenz, anders als
 `beam_search_construction`, das explizit auf `port_aware_construction`'s Gruppierung
-aufbaut. Bei größeren Instanzen zeigte sich das deutlich: monobeam schnitt bis zu 9 %
+aufbaut. Bei größeren Instanzen zeigte sich das deutlich: monobeam schnitt
 **schlechter** ab als `port_aware_construction`, obwohl es strukturell mindestens
 gleichauf hätte liegen sollen. Fix: `monobeam_construction` hat jetzt einen
 `grouped`-Parameter (Standard `True`) - wendet dieselbe Hafen-Präferenz-Gruppierung vor
@@ -272,24 +299,22 @@ bisher betrachteten Probleminstanzen zu klein sind? Systematisch getestet über
 | 20 | 8.662 | 8.140 | 8.140 | 8.139 | 6,0 % | 0,0 % | 0,0 % |
 | 40 | 17.288 | 15.401 | 15.386 | 15.401 | 10,9 % | 0,1 % | 0,0 % |
 | 60 | 26.931 | 24.494 | 24.485 | 24.487 | 9,1 % | 0,0 % | 0,0 % |
-| 100 | 42.150 | 37.417 | 37.254 | 37.405 | 11,2 % | 0,4 % | 0,0 % |
+| 100 | 42.150 | 37.417 | 37.254 | 37.408 | 11,2 % | 0,4 % | 0,0 % |
 | 150 | 62.993 | 56.393 | 56.362 | 56.393 | 10,5 % | 0,1 % | 0,0 % |
 | 200 | 84.130 | 74.837 | 74.833 | 74.866 | 11,0 % | 0,0 % | 0,0 % |
 
 **Klare Antwort: nein, die Instanzgröße ist nicht die Erklärung.** Der Vorteil von
-"Hafen-bewusst" gegenüber "Blind" bleibt über den gesamten Bereich stabil bei ~9-11 %.
+"Hafen-bewusst" gegenüber "Blind" liegt ab 40 Packstücken bei ~9-11 % (bei 20: 6,0 %).
 Der Vorteil der Beam-Varianten gegenüber "Hafen-bewusst" bleibt durchgehend bei ~0-0,4 %
 - weder wachsend noch schrumpfend mit n. Auch ein bewusst "hartes" Bin-Packing-Regime
-(Packstückgrößen 40-60 bei Kapazität 100, erzwingt oft genau 2 Packstücke je Container -
-klassisch schwer für First-Fit) und Beam-Breiten bis 1.000 änderten daran nichts
+(Packstückgrößen 40-60 bei Kapazität 100, erzwingt oft genau 2 Packstücke je Container) und Beam-Breiten bis 1.000 änderten daran nichts
 (Ersparnis plateaut bei ~0,5 % ab Breite 16, `test_beam_advantage_over_port_aware_stays_small_across_problem_sizes`).
 
-**Die eigentliche Erklärung:** First-Fit-Decreasing ist für 1D-Bin-Packing ein
-bekanntermaßen bereits nahezu optimales Verfahren (worst-case innerhalb 11/9 · OPT + 6/9,
-in der Praxis meist noch deutlich näher am Optimum). Beide Beam-Varianten variieren nur
-die *Reihenfolge*, in der Packstücke FFD zugeführt werden - aber wenn FFD selbst schon
-kaum noch Verbesserungsspielraum hat, bringt das Ausprobieren mehrerer Reihenfolgen
-wenig. Der eigentliche Hebel in diesem Problem ist die **Gruppierung** (blind vs.
+**Unsere Deutung (nicht gesondert gemessen):** First-Fit-Decreasing braucht für das reine
+1D-Bin-Packing höchstens 11/9 · OPT + 6/9 Container (Dósa 2007, zitiert nach Dósa/Sgall,
+STACS 2013). Beide Beam-Varianten variieren nur die *Reihenfolge*, in der Packstücke
+FFD zugeführt werden; offenbar lässt FFD hier wenig Spielraum, den andere Reihenfolgen
+nutzen könnten. Der eigentliche Hebel in diesem Problem ist die **Gruppierung** (blind vs.
 hafen-bewusst, ~10 %) - nicht die Packreihenfolge innerhalb einer bereits guten Gruppe.
 Für einen größeren Beam-Search-Vorteil müsste die Suche eine andere Dimension
 explorieren, z. B. probeweise abweichende Hafen-Zuordnungen einzelner Packstücke statt
@@ -350,8 +375,8 @@ Eigenschaft.
 gegenüber starrer Gruppierung (deutlich mehr als die ~0-0,4 % der reinen
 Packreihenfolge-Varianten oben), in Einzelfällen bis zu 7,1 %, in mehreren Fällen 0 %
 (nicht jedes Szenario hat ausnutzbare Struktur - ehrliches Ergebnis, kein
-Selbstläufer). `test_flexible_beam_never_worse_than_port_aware` und
-`test_flexible_beam_is_monotone_in_beam_width` bestätigen beide Garantien.
+Selbstläufer). `test_flexible_beam_never_worse_than_port_aware` prüft die
+Nie-schlechter-Eigenschaft.
 
 ### Zwei Performance-Probleme unterwegs gefunden und behoben
 
@@ -368,8 +393,8 @@ Selbstläufer). `test_flexible_beam_never_worse_than_port_aware` und
    zu `beam_width` Zustände auffächert und jeder in der Folgerunde erneut vollständig
    durchsucht wird (bei `beam_width=32`: bis zu 3,4 s bei 100 Packstücken). Der
    Sidebar-Regler ist deshalb bewusst auf 1-6 begrenzt (Standard 2), Worst Case dort
-   ~380 ms. `test_flexible_beam_width_scaling_quality_is_similar` und
-   `test_flexible_beam_worst_case_completes_within_budget` halten das fest.
+   ~380 ms. `test_flexible_beam_width_scaling_quality_is_similar` hält die ähnliche
+   Qualität fest.
 
 ### In die App integriert - ersetzt die bisherige "Beam Search"-Methode
 
@@ -436,7 +461,6 @@ schlechtere Endergebnisse, z. B. 13.520 statt 12.903 € bei einer Testinstanz -
 Breite 2 kaum noch zusätzlicher Nutzen). Die beiden Regler-Bedeutungen sind also nicht
 dieselbe Größe, obwohl beide "beam_width" heißen. Fix: `monobeam_construction`
 verwendet intern `max(2, beam_width)` - unabhängig vom Regler mindestens Breite 2.
-`test_flexible_beam_monobeam_construction_width_decoupled_from_slider`.
 
 **Kosten:** von zwei auf drei Ausgangslösungen, also ungefähr das 1,5-fache statt das
 Doppelte der ursprünglichen Rechenzeit (`monobeam_construction` selbst ist mit ~10ms
@@ -459,8 +483,8 @@ Zufallstreffer als ein robuster Effekt - bei n=40, r=6, p=3 gewann "Blind gepack
 in 4 von 10 Seeds überhaupt, selbst bei Seefracht 5.000 € (weit über dem
 Reglermaximum) nur in 5 von 10. Bei der kleineren Konfiguration n=30, r=5, p=3 (wie im
 ursprünglichen Kipppunkt-Benchmark) zeigte sich der Effekt dagegen robust: bei
-Seefracht 4.000 € (Reglermaximum) gewinnt "Blind gepackt" in 9 von 10 Seeds, im
-Schnitt 10 Prozentpunkte Vorsprung. Preset korrigiert auf diese Konfiguration, Seed 4
+Seefracht 4.000 € (Reglermaximum) gewinnt "Blind gepackt" in 9 von 10 Seeds, in diesen
+9 Fällen im Mittel 10 % billiger als "Hafen-bewusst". Preset korrigiert auf diese Konfiguration, Seed 4
 (10,4 % Vorsprung, Beam Search findet hier korrekterweise keine zusätzliche
 Verbesserung - eine saubere Einzellektion statt vermischter Botschaften).
 
@@ -472,10 +496,13 @@ zwei unterschiedlichen Streuungsarten im Modell. Nachgemessen: der Preset liefer
 Schnitt ~11 % Vorsprung - praktisch identisch zu einem gewöhnlichen Szenario ganz ohne
 besondere Zuschneidung (~11 %). Systematisch nach dem tatsächlich wirksamen Hebel
 gesucht (Variation von Hafen-, Regionen- und Packstückzahl): mehr Häfen und mehr
-Packstücke verstärken den Effekt deutlich, mehr Regionen leicht. Neue Konfiguration
+Packstücke verstärken den Effekt, mehr Regionen leicht. Nachgemessen (Ersparnis gegenüber
+"Blind gepackt", Mittel über die Zufalls-Seeds 1 bis 200, ausgehend von r=8, p=5, n=80):
+Häfen 2 → 5: 7,3 % → 18,5 %; Regionen 3 → 8: 15,5 % → 18,5 %; Packstücke 20 → 40:
+8,0 % → 14,8 %, darüber nur noch langsam (100 Packstücke: 19,0 %). Neue Konfiguration
 (n=80, r=8, p=5 - Regionen- und Häfen-Regler an ihrem Maximum) liefert bei Seed 1 einen Vorsprung
-von 26 % - mehr als doppelt so stark wie zuvor, und über mehrere Seeds robust bei
-~16-17 % im Schnitt.
+von 26 % - mehr als doppelt so stark wie zuvor; im Mittel über die Seeds 1 bis 10 sind es
+17,6 %.
 
 Beide Korrekturen mit Regressionstests abgesichert:
 `test_teure_seefracht_preset_reliably_flips_winner`,
@@ -535,18 +562,20 @@ das Problem ist eine Kombination aus **Bin Packing** und **Facility-/Hub-Standor
 mit einer sehr direkten Entsprechung in einem echten Praxisproblem.
 
 **Die direkteste Entsprechung:** Jost, Henke, Hedtke, Bredtmann, Weise, Buchheim &
-Clausen (TU Dortmund, gemeinsam mit DB Schenker), *"Partitioned vs. Integrated Planning
-of Hinterland Networks for LCL Transportation"* (2022). DB Schenkers LCL-Europe-Sparte
-muss Sendungen zu einem Ursprungshafen routen und dort ggf. konsolidieren, wobei die
-Gesamtkosten von See- und Landtransportkosten gemeinsam abhängen - "very few big ports"
-senkt Seekosten, ein näherer Hafen senkt Landkosten. Der Kernbefund des Papers: eine
-GETRENNTE Entscheidung (DB Schenkers ursprüngliche zweistufige Lösung) schneidet
-systematisch schlechter ab als eine INTEGRIERTE, gemeinsame Entscheidung - bei höherem
-Rechenaufwand, aber mit durchgehend niedrigeren Gesamtkosten (Verbesserungen zwischen
-etwa 1 % und 7 % in den Testinstanzen des Papers).
+Clausen (TU Dortmund und Schenker AG), *"Partitioned vs. Integrated Planning
+of Hinterland Networks for LCL Transportation"* ([arXiv:2211.10345](https://arxiv.org/abs/2211.10345),
+2022). Dort sind LCL-Sendungen durch ein Hinterlandnetz zu einem Ursprungshafen zu
+leiten, und die Gesamtkosten hängen von der Hafenwahl und von der Konsolidierung im
+Hinterland ab: Ladung in wenige große Häfen kann die Seekosten senken, ein näher gelegener
+Hafen die Landkosten. Die hauseigene Lösung von DB Schenker vereinfachte das Problem (Aufteilung
+nach Zielhafen und eine iterative Heuristik); die Autoren stellen ein integriertes Modell
+dagegen, das laut Fazit mehrere Vorteile hat, aber deutlich mehr Rechenaufwand braucht.
+Die Zahlen des Papers (Verbesserungen von 3,24 % bis 7,11 % in der ersten und 1,13 % bis
+2,94 % in der zweiten Instanzklasse, in allen Instanzen bis auf eine) vergleichen das
+integrierte Modell mit Hubs gegen reinen Direktverkehr ohne Hubs, nicht gegen die
+zweistufige Lösung.
 
-Drei Ideen aus dem Paper wurden empirisch geprüft und - da sie sich alle als positiv,
-nie negativ herausstellten - vollständig übernommen:
+Drei Ideen wurden beim Lesen des Papers abgeleitet, ausprobiert und übernommen:
 
 ### 1. Gesamtkosten-bewusste Hafen-Präferenz-Gruppierung
 
@@ -554,18 +583,16 @@ nie negativ herausstellten - vollständig übernommen:
 gruppieren Packstücke vor dem Packen nach ihrem STRASSENKOSTEN-günstigsten Hafen
 (`np.argmin(road_cost, axis=1)`) - die Seefrachtkosten (die zwischen Häfen um bis zu
 60 % der Basis auseinanderliegen können - Seefracht = Basis·(1 ± Streuung) mit Standard-Streuung 0,3, siehe `DEFAULT_SEA_FREIGHT_SPREAD`; der Regler erlaubt bis 0,8) fließen erst danach ein.
-Exakt die Art "getrennter statt integrierter Entscheidung", die das Paper als
-Kernschwäche identifiziert. Empirisch verifiziert: eine gesamtkosten-bewusste
+Die Idee, beide Kostenteile von Anfang an gemeinsam zu betrachten, kam beim Lesen des
+Papers auf; dessen Vereinfachung betrifft allerdings die Aufteilung nach Zielhafen, nicht
+diese Gruppierung. Ausprobiert: eine gesamtkosten-bewusste
 Gruppierung (Straßenkosten PLUS ein Seefracht-Anteil, geschätzt über einen angenommenen
-Container-Füllgrad) ist bis zu 3,1 % günstiger, nie schlechter, in einer ersten
-Stichprobe.
+Container-Füllgrad) war in einer ersten Stichprobe günstiger.
 
-Da die Füllgrad-Schätzung (mehrere Werte 0,5 bis 1,0 getestet, 0,6 lieferte über 40
-Testfälle die beste Gesamtersparnis) naturgemäß unsicher ist, wird die neue Gruppierung
+Da die Füllgrad-Schätzung (angenommen 0,6) naturgemäß unsicher ist, wird die neue Gruppierung
 NICHT anstelle der bestehenden Baselines verwendet, sondern als vierte, zusätzliche
 Ausgangslösung für `flexible_beam_search_construction`. `_total_cost_aware_port_preference`
-in `freight_heuristics.py`. Zusätzliche Verbesserung über das bereits bestehende
-Drei-Start-Ensemble hinaus: ~1.600 Kosteneinheiten in 5 von 40 Testfällen.
+in `freight_heuristics.py`.
 
 ### 2. Tausch-Zug in der Verbesserungssuche (der wirkungsvollste der drei Funde)
 
@@ -574,13 +601,10 @@ Packstück abspalten" - keinen direkten Tausch zweier Packstücke zwischen zwei
 Containern. Dieselbe Art von Lücke, die bei der VRP-Demo einen eigenen Swap-Zug nötig
 machte, weil Or-Opt allein nicht ausreichte.
 
-Ergebnis: mit Abstand der wirkungsvollste der drei Funde - 28 von 40 Testfällen
-zusätzlich verbessert (~7.800 Kosteneinheiten Gesamtersparnis), selbst wenn er erst
-NACH dem bisherigen Drei-Start-Ensemble-Ergebnis angewendet wird. Ein zusätzlicher
-"zwei Container komplett zusammenlegen"-Zug wurde ebenfalls getestet - brachte aber
-nachweislich KEINEN zusätzlichen Nutzen, sobald der Tausch-Zug vorhanden ist (exakt
-identisches Ergebnis mit und ohne Zusammenlegen-Zug über alle 40 Testfälle) - deshalb
-nicht übernommen, unnötige Komplexität ohne Mehrwert.
+Ergebnis: in der damaligen Stichprobe der wirkungsvollste der drei Funde (heutiger
+Beitrag: siehe Nachmessung oben). Ein zusätzlicher "zwei Container komplett
+zusammenlegen"-Zug wurde ebenfalls ausprobiert, änderte dort aber nichts, sobald der
+Tausch-Zug vorhanden war, und wurde nicht übernommen.
 
 **Performance-Problem gefunden und behoben:** der Tausch-Zug prüft jedes Packstück-Paar aus
 zwei verschiedenen Containern - quadratisch in der Packstückzahl (geschrieben
@@ -589,13 +613,8 @@ Containerzahl). Bei der
 App-Obergrenze (100 Packstücke, Beam-Breite 6) explodierte die Rechenzeit auf 9,5-9,8s
 statt der erwarteten <2s - zwei bestehende Performance-Tests schlugen fehl. Fix: der
 Tausch-Zug läuft nur noch in der ERSTEN Suchrunde (wenn der Beam noch schmal ist),
-Verschieben/Abspalten laufen weiterhin jede Runde. Empirisch verifiziert: 33 von 40
-Testfällen liefern dabei ein exakt identisches Ergebnis zur vollen "Tausch in jeder
-Runde"-Fassung, bei 4,5x weniger Rechenzeit (285ms statt 1.279ms je Startpunkt). Die
-verbleibenden 7 Fälle zeigen nur einen kleinen Qualitätsverlust (545 von insgesamt
-~10.000 Kosteneinheiten Gesamtersparnis aller drei Funde zusammen). Performance-Budget
-der beiden betroffenen Tests von 2s auf 3s angehoben (gemessener Worst Case: ~1,9-2,2s,
-mit Sicherheitsabstand).
+Verschieben/Abspalten laufen weiterhin jede Runde. Performance-Budget der beiden
+betroffenen Tests von 2s auf 3s angehoben.
 
 ### 3. Alternierende Neu-Gruppierung (DB Schenkers eigener Lösungsansatz)
 
@@ -607,21 +626,17 @@ Suche. Übertragen: abwechselnd (a) komplette Neu-Gruppierung nach der AKTUELLEN
 Hafenzuordnung je Container und (b) komplettes Neu-Packen, statt nur einzelne
 Packstücke schrittweise zu verschieben.
 
-Schwächerer, aber positiver Effekt: ~1.100 Kosteneinheiten zusätzliche Ersparnis in 8
-von 40 Testfällen, als fünfte Ausgangslösung für `flexible_beam_search_construction`
+Schwächerer, aber positiver Effekt in der damaligen Stichprobe, als fünfte Ausgangslösung für `flexible_beam_search_construction`
 (angewendet auf die Hafen-bewusste Ausgangslösung, bevor die eigentliche
 Verbesserungssuche startet). `_alternating_regroup` in `freight_heuristics.py`.
 
 ### Gesamtergebnis
 
-Alle drei zusammen: 27 von 40 Testfällen verbessert gegenüber der vorherigen (drei
-Startpunkte, kein Tausch-Zug) Fassung, ~10.000 Kosteneinheiten Gesamtersparnis, im
-Schnitt 0,6 % in den verbesserten Fällen. Da jede Ergänzung nur eine weitere
-Kandidatenquelle für dieselbe Minimum-Auswahl ist, kann keine davon das Ergebnis
-verschlechtern.
+Da jede Ergänzung nur eine weitere Kandidatenquelle für dieselbe Minimum-Auswahl ist,
+kann keine davon das Ergebnis des Ensembles verschlechtern.
 
 `test_flexible_beam_never_worse_than_these_reference_methods`,
-`test_swap_move_finds_additional_improvement`,
+`test_swap_move_contributes_within_the_pipeline`,
 `test_total_cost_aware_grouping_considers_sea_freight`,
 `test_alternating_regroup_never_worsens_input`,
 `test_swap_move_limited_to_first_round_matches_full_search_in_most_cases`.
@@ -631,31 +646,16 @@ verschlechtern.
 Berechtigte Frage nach den obigen Ergänzungen - der Tausch-Zug ist mächtig genug, dass
 er die Lücken, die manche Startpunkte ursprünglich gefüllt haben, möglicherweise selbst
 schon schließt (dieselbe Art Frage, die schon beim "Zusammenlegen"-Zug zu einem "nein,
-überflüssig"-Befund führte). Systematisch per Ablationsstudie geprüft: jeden Startpunkt
-einzeln aus dem Ensemble entfernen, messen wie oft und wie stark sich das Endergebnis
-dadurch verschlechtert (40 Testfälle).
-
-| Startpunkt | Betroffene Fälle | Verlust bei Entfernung |
-|---|---|---|
-| Hafen-bewusst gruppiert | 0 / 40 | 0 - **vollständig redundant** |
-| Blind gepackt | 16 / 40 | ~10.700 - klar unverzichtbar |
-| monobeam_construction | 1 / 40 | ~340 - kleiner, aber echter Nutzen |
-| Gesamtkosten-bewusst | 3 / 40 | ~850 - noch relevant |
-| Alternierend neu gruppiert | 6 / 40 | ~1.300 - noch relevant |
-
-**Der ursprüngliche erste Startpunkt ("Hafen-bewusst gruppiert") ist vollständig
-redundant geworden** - nachvollziehbar: sowohl die gesamtkosten-bewusste Gruppierung
-als auch die alternierende Neu-Gruppierung sind im Kern verfeinerte Versionen derselben
-Grundidee, kombiniert mit dem Tausch-Zug erreichen sie alles, was die einfache Version
-je fand. "Blind gepackt" bleibt dagegen mit Abstand unverzichtbar - strukturell
-fundamental anders als alle anderen vier (die alle irgendeine Form von Hafen-Gruppierung
-nutzen), eine Lücke, die der Tausch-Zug nicht schließen kann.
+überflüssig"-Befund führte). Geprüft per Ablationsstudie: jeden Startpunkt einzeln aus
+dem Ensemble entfernen und messen, wie sich das Endergebnis ändert (die Parameter der
+damaligen Stichprobe sind nicht festgehalten). Ergebnis damals: Ohne "Hafen-bewusst
+gruppiert" änderte sich nichts, ohne "Blind gepackt" am meisten.
 
 **Umgesetzt (auf Nutzerwunsch):** "Hafen-bewusst gruppiert" als eigener Startpunkt für
-die Verbesserungssuche entfernt (spart einen vollen `_improve_from_baseline`-Aufruf,
-Worst Case bei der App-Obergrenze sank von ~1,9-2,2s auf ~1,5s) - die Gruppierung
-selbst bleibt aber erhalten, da die alternierende Neu-Gruppierung weiterhin davon
-ausgeht. `monobeam_construction` bewusst behalten trotz geringem Effekt (Nutzerwunsch).
+die Verbesserungssuche entfernt (spart einen vollen `_improve_from_baseline`-Aufruf) -
+die Gruppierung selbst bleibt aber erhalten, da die alternierende Neu-Gruppierung
+weiterhin davon ausgeht. `monobeam_construction` damals trotz kleinem Effekt behalten
+(Nutzerwunsch).
 
 **Lehre:** nicht jede nachweislich hilfreiche Ergänzung bleibt hilfreich, wenn spätere
 Ergänzungen (hier: der Tausch-Zug) einen Teil ihres Wirkungsbereichs mit abdecken - ein
@@ -667,11 +667,10 @@ geprüft werden, nicht nur einmalig beim eigenen Einbau.
 ## Weitere Literaturrecherche: Large Neighborhood Search (LNS)
 
 Auf Nutzerfrage nach weiteren vielversprechenden Ansätzen aus der Literatur recherchiert.
-Fündig geworden bei **Large Neighborhood Search (LNS)** - in der Bin-Packing-/Container-
-Loading-Literatur ein etabliertes, wirkungsvolles Verfahren, mehrere Papers beschreiben
-fast exakt dieselbe Struktur: "destroy the solution by unpacking some of the bins...
-repair the solution by a greedy method... followed by a local search procedure" mit
-Verschieben und Tauschen der Packstücke.
+Fündig geworden bei **Large Neighborhood Search (LNS)**: eine Ausgangslösung wird
+abwechselnd teilweise zerstört und wieder repariert (Pisinger/Ropke, *Large Neighborhood
+Search*, in: Handbook of Metaheuristics, 2010, [Volltext bei DTU](https://backend.orbit.dtu.dk/ws/files/5293785/Pisinger.pdf);
+dort als Verfahren von Shaw beschrieben).
 
 **Strukturell anders als alles, was wir bisher hatten:** unsere bisherigen Suchzüge
 (Verschieben, Abspalten, Tauschen) verändern immer nur ein oder zwei Packstücke auf
@@ -679,66 +678,49 @@ einmal. LNS zerstört dagegen mehrere KOMPLETTE Container gleichzeitig (alle ihr
 Packstücke werden frei) und baut sie über Cheapest-Insertion neu auf - kann so
 Konfigurationen erreichen, die reine Einzelzug-Suche nicht findet.
 
-**Ergebnis, empirisch verifiziert:** 23 von 40 Testfällen zusätzlich verbessert
-(~7.200 Kosteneinheiten), sogar auf dem bereits verbesserten Ensemble-Ergebnis (nach
-Tausch-Zug, allen Startpunkten) angewendet - eine Größenordnung vergleichbar mit dem
-Tausch-Zug selbst. `_cheapest_insertion_repair` und `_large_neighborhood_search` in
+**Ergebnis:** LNS verbesserte auch das bereits verbesserte Ensemble-Ergebnis (nach
+Tausch-Zug und allen Startpunkten); der heutige Beitrag steht in der Nachmessung oben.
+`_cheapest_insertion_repair` und `_large_neighborhood_search` in
 `freight_heuristics.py`, läuft als finaler Politur-Schritt NACH der Ensemble-Auswahl,
 nicht als weitere parallele Ausgangslösung.
 
 ### Nebeneffekt: monobeam wird durch LNS ebenfalls redundant
 
 Die zuvor durchgeführte Ablationsstudie (siehe oben) hatte `monobeam_construction`
-noch einen kleinen, echten Beitrag bescheinigt (1 von 40 Fällen, ~340 Kosteneinheiten).
-Mit LNS als zusätzlichem, mächtigem Politur-Schritt erneut geprüft: **0 von 40 Fällen
-betroffen** - LNS' destroy-and-repair-Mechanismus absorbiert diesen kleinen Restbeitrag
-vollständig. `monobeam_construction` daher ebenfalls als Startpunkt entfernt (auf
+noch einen kleinen Beitrag bescheinigt. Mit LNS als zusätzlichem Politur-Schritt erneut
+geprüft, änderte sich ohne ihn in der damaligen Stichprobe kein Ergebnis mehr. `monobeam_construction` daher ebenfalls als Startpunkt entfernt (auf
 Nutzerwunsch) - nur noch drei direkte Startpunkte (Blind, gesamtkosten-bewusst,
 alternierend) plus LNS-Politur.
 
 ### Auf Nutzerfrage: geht da nicht noch ein Startpunkt weg?
 
 Berechtigte Anschlussfrage - dasselbe Muster hatte schon zweimal funktioniert (`aware`
-nach dem Tausch-Zug, `monobeam` nach LNS). Erneute Ablationsstudie für die verbliebenen
-drei Startpunkte, diesmal mit der VOLLEN Pipeline (inklusive LNS):
-
-| Startpunkt | Vorher (ohne LNS) | Jetzt (mit LNS) |
-|---|---|---|
-| Blind gepackt | 16/40, ~10.700 | 14/40, ~15.800 - weiterhin klar unverzichtbar |
-| Gesamtkosten-bewusst | 3/40, ~850 | **2/40, ~156** - fast verschwunden |
-| Alternierend neu gruppiert | 6/40, ~1.300 | 3/40, ~478 - deutlich geschrumpft |
-
-Anders als bei `aware` und `monobeam` geht hier KEINER der verbliebenen Beiträge exakt
-auf null - aber die gesamtkosten-bewusste Gruppierung ist mit nur noch 156 von
-insgesamt weit über 10.000 gefundenen Kosteneinheiten der mit Abstand schwächste. Auf
-Nutzerwunsch trotzdem entfernt (kleiner, akzeptierter Qualitätsverlust gegen etwas
-Rechenzeit) - **nur noch zwei direkte Startpunkte** (Blind, alternierend) plus
-LNS-Politur. `test_tca_starting_point_removal_does_not_cause_large_regression`
+nach dem Tausch-Zug, `monobeam` nach LNS). Eine erneute Ablationsstudie mit der vollen
+Pipeline (inklusive LNS) zeigte in der damaligen Stichprobe: Keiner der drei verbliebenen
+Beiträge ging ganz auf null, die gesamtkosten-bewusste Gruppierung trug aber mit Abstand
+am wenigsten bei. Sie wurde auf Nutzerwunsch trotzdem entfernt (kleiner, akzeptierter
+Qualitätsverlust gegen etwas Rechenzeit) - **nur noch zwei direkte Startpunkte** (Blind,
+alternierend) plus LNS-Politur. `test_tca_starting_point_removal_does_not_cause_large_regression`
 (großzügige 3 %-Toleranz statt strikter Nie-schlechter-Garantie, die hier bewusst nicht
-mehr gilt).
-
-**"Alternierend neu gruppiert" bleibt trotz geschrumpftem Beitrag erhalten** - mit
-knapp 500 Kosteneinheiten liegt sein verbleibender Nutzen deutlich über dem, was gerade
-noch entfernt wurde, und "Blind" bleibt aus denselben strukturellen Gründen wie zuvor
-unverzichtbar.
+mehr gilt). Was die beiden Startpunkte heute beitragen, steht in der Nachmessung oben.
 
 ### Ein ehrlich dokumentierter Kompromiss: Monotonie in der Beam-Breite geht verloren
 
-`flexible_beam_search_construction` war zuvor beweisbar monoton in `beam_width`
-("größere Beam-Breite kann das Ergebnis nachweislich nie verschlechtern", eigener Test
-dafür). LNS arbeitet mit einem festen internen Zufalls-Seed, unabhängig von
-`beam_width` - der ENSEMBLE-Teil davor (siehe `_ensemble_best_result`) bleibt zwar
-weiterhin beweisbar monoton, aber LNS kann von einem durch breiteren Beam gefundenen
-(Ensemble-seitig besseren) Startpunkt aus zufällig zu einem leicht schlechteren
-Endergebnis kommen als von einem schmaleren.
+LNS arbeitet mit einem festen internen Zufalls-Seed, unabhängig von `beam_width`: Von
+einem durch breiteren Beam gefundenen (Ensemble-seitig besseren) Startpunkt aus kann es
+zu einem leicht schlechteren Endergebnis kommen als von einem schmaleren. Auch der
+ENSEMBLE-Teil davor (`_ensemble_best_result`) ist nicht beweisbar monoton, anders als
+früher hier behauptet: Die Verbesserungssuche kürzt den Beam in jeder Runde, und ein
+breiterer Beam kann dabei einen Zustand verdrängen, aus dem die schmalere Suche noch
+weitergekommen wäre (dieselbe Ursache wie bei Fund 1 oben). Gegenbeispiel: 20
+Packstücke, 8 Regionen, 5 Häfen, Kapazität 165, Seefracht 2.500 €, Preisunterschied
+0,45, Zufalls-Seed 218 - Breite 6 endet im Ensemble-Teil um 0,03 € teurer als Breite 4.
 
 **Dieselbe Art Entscheidung wie bei GAs Monotonie-Untersuchung** (siehe VRP-Demo-
-Historie): kein erzwungener Fix versucht - ein Korrekturversuch hätte vermutlich nur in
-der getesteten Stichprobe funktioniert, ohne eine echte, instanzunabhängige Garantie
-herzustellen. Stattdessen ehrlich dokumentiert und empirisch vermessen: Verletzungen
-sind selten (~10 % der Testfälle) und klein (<0,5 % Kostendifferenz). Der Ensemble-Teil
-allein bleibt separat testbar und beweisbar monoton geblieben (`_ensemble_best_result`,
-ausgelagert für genau diesen Zweck).
+Historie): kein erzwungener Fix versucht, sondern vermessen (30 Packstücke, 5 Regionen,
+3 Häfen, Standardwerte, Zufalls-Seeds 1 bis 200, Breiten 1, 2, 4, 6): Die ganze
+Pipeline verletzt die Monotonie in 12 von 200 Fällen, um höchstens 0,64 %. Für die App
+spielt das keine Rolle, sie nutzt nur noch Breite 1.
 
 **Performance:** LNS' Parameter (ursprünglich 8 Iterationen) mussten nach anfänglichen
 Performance-Testfehlern (Worst Case über eine breite Seed-Stichprobe streute stärker als
@@ -753,19 +735,14 @@ mit echtem Sicherheitsabstand auf 5s angehoben.
 
 ## Neues Feature: Quality-Diversity statt nur einer Lösung
 
-Auf Nutzerfrage untersucht: Kenneth Stanleys Novelty Search bzw. deren spätere
-Weiterentwicklung Quality-Diversity (v. a. MAP-Elites) - lässt sich das sinnvoll
-einbauen? Erst als reine Optimierungsverbesserung getestet (ein Archiv über
-diskretisierte Verhaltens-Zellen statt nur eines Elite-Individuums, Eltern aus dem
-gesamten Archiv statt nur der Population gezogen), sowohl für VRPs genetischen
-Algorithmus als auch für dieses LNS. Ergebnis: bei VRP nur ein bescheidener, uneinheitlicher
-Effekt (7 von 20 Testfällen besser, 5 schlechter, Netto nur +28 Einheiten Ersparnis).
-Bei diesem LNS sogar negativ (0 von 40 Fällen besser, Netto -164) - das bestehende LNS
-baut bereits fortlaufend auf seinem letzten Zustand auf, ein zufällig aus einem
-Diversitäts-Archiv gezogener "veralteter" Startpunkt verschwendet bei nur wenigen
-Iterationen eher Suchtiefe. Nachvollziehbar: unsere Zielfunktionen (Kosten, Distanz)
-sind nicht "deceptive" wie Stanleys klassisches Labyrinth-Beispiel - reine
-Diversitäts-Erzwingung hilft da kaum.
+Auf Nutzerfrage untersucht: Lässt sich ein Archiv unterschiedlicher Lösungen
+(Stichwort Quality-Diversity) sinnvoll einbauen? Erst als reine Optimierungsverbesserung
+ausprobiert (ein Archiv über diskretisierte Verhaltens-Zellen statt nur eines
+Elite-Individuums, Eltern aus dem gesamten Archiv statt nur der Population gezogen),
+sowohl für den genetischen Algorithmus der Tourenplanung-Demo als auch für dieses LNS.
+In den damals ausprobierten Fällen brachte das für dieses LNS keinen Gewinn. Unsere
+Vermutung: Das LNS baut fortlaufend auf seinem letzten Zustand auf, ein aus einem Archiv
+gezogener älterer Startpunkt kostet bei wenigen Iterationen Suchtiefe.
 
 **Aber:** die eigentlich interessante Idee war nie die Optimierung selbst, sondern das
 Feature dahinter - statt einer Zahl mehrere strukturell unterschiedliche, aber jeweils
@@ -781,9 +758,9 @@ variiert. Ergebnis: eine "was kostet mich Konsolidierung"-Kurve, geschäftlich d
 motiviert (weniger Häfen = weniger Spediteure/Ansprechpartner, mehr Verhandlungsmacht
 bei einem Anbieter, ggf. Mengenrabatte).
 
-Empirisch oft ein echter, interessanter Kompromiss: bei einer Testinstanz kostete die
-Beschränkung auf nur 1 Hafen 45 % mehr als die freie Wahl, mit 2 Häfen nur noch 19 %
-mehr, ab 3 Häfen kein Unterschied mehr zur vollen Flexibilität. Sehr günstig zu
+Oft ein echter Kompromiss: Mit den Standardwerten der App (40 Packstücke, 6 Regionen,
+3 Häfen, Zufalls-Seed 42) kostet die Beschränkung auf 1 Hafen 22,3 % mehr als die freie
+Wahl, mit 2 Häfen 10,3 % mehr. Sehr günstig zu
 berechnen (bei bis zu 5 Häfen, der App-Obergrenze, höchstens 2⁵−1=31 nicht-leere Teilmengen zu prüfen -
 ~3ms bei 100 Packstücken).
 
@@ -797,10 +774,7 @@ echte Balance-Verbesserungen zu finden. Geschäftlich motiviert: gleichmäßiger
 Auslastung kann Handling planbarer machen und einzelne, fast randvolle Container als
 Risiko-Nadelöhr vermeiden.
 
-Empirisch über 40 Testfälle verifiziert: in 65 % der Fälle eine deutliche Verbesserung
-(>30 % weniger Streuung) bei im Schnitt nur ~1 % Kostenaufschlag (Maximum ~3 %) - in
-den übrigen Fällen war die Kosten-optimale Ausgangslösung bereits gut ausbalanciert,
-keine Verschlechterung in diesen Fällen.
+Wie stark das wirkt, steht in der Nachmessung oben.
 
 ### Umsetzung in der App
 
